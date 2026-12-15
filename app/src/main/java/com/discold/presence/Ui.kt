@@ -43,21 +43,29 @@ class Ui(private val ctx: Context) {
     fun solid(color: Int, radiusDp: Int): GradientDrawable =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(radiusDp).toFloat() }
 
-    fun background(): LayerDrawable {
-        val base = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF14151C.toInt(), 0xFF0A0B0F.toInt())
-        )
+    /** Built-in wallpaper styles: top, bottom, glow A, glow B. */
+    private val presets = arrayOf(
+        intArrayOf(0xFF14151C.toInt(), 0xFF0A0B0F.toInt(), 0x488B97FF, 0x286EE7A0),
+        intArrayOf(0xFF0D1B2A.toInt(), 0xFF05080F.toInt(), 0x4838BDF8, 0x2822D3EE),
+        intArrayOf(0xFF241226.toInt(), 0xFF0C0810.toInt(), 0x48FB7185, 0x28F59E0B),
+        intArrayOf(0xFF0F1D17.toInt(), 0xFF070B09.toInt(), 0x4834D399, 0x2884CC16),
+        intArrayOf(0xFF000000.toInt(), 0xFF000000.toInt(), 0x00000000, 0x00000000)
+    )
+
+    fun background(preset: Int = 0): LayerDrawable {
+        val p = presets[preset.coerceIn(0, presets.size - 1)]
+        val base = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(p[0], p[1]))
         val glowA = GradientDrawable().apply {
             gradientType = GradientDrawable.RADIAL_GRADIENT
             gradientRadius = dp(420).toFloat()
             setGradientCenter(0.85f, 0.06f)
-            colors = intArrayOf(0x488B97FF, 0x008B97FF)
+            colors = intArrayOf(p[2], p[2] and 0x00FFFFFF)
         }
         val glowB = GradientDrawable().apply {
             gradientType = GradientDrawable.RADIAL_GRADIENT
             gradientRadius = dp(380).toFloat()
             setGradientCenter(0.1f, 0.95f)
-            colors = intArrayOf(0x286EE7A0, 0x006EE7A0)
+            colors = intArrayOf(p[3], p[3] and 0x00FFFFFF)
         }
         return LayerDrawable(arrayOf(base, glowA, glowB))
     }

@@ -161,9 +161,10 @@ class MainActivity : Activity() {
         val bmp = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
         if (bmp != null) {
             wallpaperView.setImageBitmap(bmp)
+            scrim.setBackgroundColor((store.wpDim * 255 / 100) shl 24)
             scrim.visibility = View.VISIBLE
         } else {
-            wallpaperView.setImageDrawable(ui.background())
+            wallpaperView.setImageDrawable(ui.background(store.wpPreset))
             scrim.visibility = View.GONE
         }
     }
@@ -228,6 +229,7 @@ class MainActivity : Activity() {
             "stats" -> statsView()
             "setup" -> setupView()
             "profile" -> profileView()
+            "wallpaper" -> wallpaperScreen()
             else -> homeView()
         }
         host.addView(v, FrameLayout.LayoutParams(-1, -1))
@@ -319,7 +321,12 @@ class MainActivity : Activity() {
             if (store.trackingOn) ui.pill("Tracking on", C.GREEN, 0x331F6B45) else ui.pill("Paused", C.AMBER, 0x33F6B26B)
         )
         col.addView(header)
-        col.addView(space(18))
+        col.addView(space(14))
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        chips.addView(ui.ghost("Profile") { show("profile") }, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { rightMargin = ui.dp(8) })
+        chips.addView(ui.ghost("Wallpaper") { show("wallpaper") }, LinearLayout.LayoutParams(0, ui.dp(44), 1f))
+        col.addView(chips)
+        col.addView(space(16))
 
         if (!hasUsageAccess()) {
             val warn = ui.card(18, 14)
@@ -695,7 +702,7 @@ class MainActivity : Activity() {
         col.addView(space(16))
 
         col.addView(ui.primary("Choose photo from gallery") { pick(REQ_AVATAR) }, ui.lp(bottom = 10))
-        col.addView(ui.ghost("Change background wallpaper") { pick(REQ_WALLPAPER) }, ui.lp(bottom = 10))
+        col.addView(ui.ghost("Wallpaper") { show("wallpaper") }, ui.lp(bottom = 10))
         col.addView(ui.ghost("Reset photo and wallpaper") {
             File(filesDir, "avatar.jpg").delete()
             File(filesDir, "wallpaper.jpg").delete()
@@ -703,6 +710,78 @@ class MainActivity : Activity() {
             show("profile")
         })
         col.addView(ui.text("Photos stay on your phone and are only used inside this app. They are not uploaded to Discord.", 12f, C.MUTED).apply { setPadding(0, ui.dp(14), 0, 0) })
+        return scroll(col)
+    }
+
+    private fun wallpaperScreen(): View {
+        val col = page()
+        col.addView(ui.ghost("Back") { show("home") }, ui.lp(w = ui.dp(96)))
+        col.addView(space(14))
+        col.addView(title("Wallpaper", "Pick a style or use your own photo."))
+        col.addView(space(16))
+
+        val custom = File(filesDir, "wallpaper.jpg").exists()
+        val names = listOf("Violet", "Ocean", "Sunset", "Forest", "Black")
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (i in names.indices) {
+            val selected = !custom && store.wpPreset == i
+            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            val sw = View(this).apply {
+                background = ui.background(i)
+                clipToOutline = true
+                outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, ui.dp(14).toFloat())
+                    }
+                }
+                contentDescription = names[i] + " wallpaper"
+                setOnClickListener {
+                    File(filesDir, "wallpaper.jpg").delete()
+                    store.wpPreset = i
+                    applyWallpaper()
+                    show("wallpaper")
+                }
+            }
+            val frame = FrameLayout(this).apply {
+                background = ui.glass(16, 0, if (selected) C.ACCENT else C.STROKE)
+                setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3))
+                addView(sw, FrameLayout.LayoutParams(-1, -1))
+            }
+            cell.addView(frame, LinearLayout.LayoutParams(-1, ui.dp(88)))
+            cell.addView(ui.text(names[i], 12f, if (selected) C.ACCENT else C.MUTED, selected).apply { setPadding(0, ui.dp(6), 0, 0) })
+            row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < names.size - 1) rightMargin = ui.dp(8) })
+        }
+        col.addView(row)
+        col.addView(space(20))
+
+        val card = ui.card(20, 16)
+        card.addView(ui.text("Your own photo", 15f, C.TEXT, true))
+        card.addView(ui.text("Stays on your phone. Not uploaded anywhere.", 13f, C.MUTED).apply { setPadding(0, ui.dp(2), 0, ui.dp(12)) })
+        card.addView(ui.primary("Choose from gallery") { pick(REQ_WALLPAPER) })
+        if (custom) {
+            card.addView(ui.text("Darkness (keeps text readable)", 13f, C.MUTED).apply { setPadding(0, ui.dp(16), 0, ui.dp(4)) })
+            val bar = android.widget.SeekBar(this).apply {
+                max = 85
+                progress = store.wpDim
+                progressTintList = ColorStateList.valueOf(C.ACCENT)
+                thumbTintList = ColorStateList.valueOf(C.ACCENT)
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                        store.wpDim = p
+                        scrim.setBackgroundColor((p * 255 / 100) shl 24)
+                    }
+                    override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+                    override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
+                })
+            }
+            card.addView(bar)
+            card.addView(ui.ghost("Remove my photo") {
+                File(filesDir, "wallpaper.jpg").delete()
+                applyWallpaper()
+                show("wallpaper")
+            }, ui.lp(top = 12))
+        }
+        col.addView(card)
         return scroll(col)
     }
 

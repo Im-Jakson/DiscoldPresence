@@ -22,6 +22,14 @@ class Store(context: Context) {
         get() = sp.getString("name", "Player") ?: "Player"
         set(v) { sp.edit().putString("name", v).apply() }
 
+    var wpPreset: Int
+        get() = sp.getInt("wpPreset", 0)
+        set(v) { sp.edit().putInt("wpPreset", v).apply() }
+
+    var wpDim: Int
+        get() = sp.getInt("wpDim", 60)
+        set(v) { sp.edit().putInt("wpDim", v).apply() }
+
     var appId: String
         get() = sp.getString("appId", "") ?: ""
         set(v) { sp.edit().putString("appId", v).apply() }
