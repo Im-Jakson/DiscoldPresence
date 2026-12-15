@@ -1,9 +1,12 @@
-name: Build Discold Presence APK
+name: Build Discold APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -16,20 +19,39 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: android-actions/setup-android@v3
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Extract project
-        run: |
-          mkdir source
-          unzip -o Discold_Presence_Android_Starter.zip -d source
+      - name: Read version
+        id: meta
+        run: echo "version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
-      - name: Build APK
-        run: gradle --no-daemon -p source assembleDebug
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk "Discold-v${{ steps.meta.outputs.version }}-debug.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Discold-Presence-debug
-          path: source/app/build/outputs/apk/debug/app-debug.apk
-          
+          name: Discold-debug
+          path: Discold-v${{ steps.meta.outputs.version }}-debug.apk
+
+      # Public pre-release so the APK can be downloaded without logging in to GitHub.
+      - name: Publish pre-release (main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}-beta
+          target_commitish: ${{ github.sha }}
+          name: Discold ${{ steps.meta.outputs.version }} beta
+          prerelease: true
+          files: Discold-v${{ steps.meta.outputs.version }}-debug.apk
+          body: |
+            Test build of Discold. Tracks which of your chosen games is open, shows session stats,
+            and lets you set your own profile photo and wallpaper.
+            Discord presence is not included in this build yet.
+            Install: download the APK, allow "install unknown apps", open Discold, grant Usage Access.

@@ -1,27 +1,20 @@
-# Discold Presence
+# Discold
 **Your Games, Your Presence.**
 
-Android Kotlin starter project (v0.1.0). Dark UI, installed-app selector, Usage Access permission flow, foreground-app check, and local session timer preview.
+Android app (Kotlin, no extra libraries) that tracks which of your chosen games you are playing.
 
-## Build
-1. Open this folder in Android Studio (Giraffe or newer).
-2. Let Gradle sync.
-3. Build > Build Bundle(s) / APK(s) > Build APK(s).
-4. Install the debug APK on an Android device.
+## What works now (v0.2.0)
+- Foreground tracker: with Usage Access it detects when a game you switched on is open and records the session.
+- Home with a live timer, session history and a "Copy status text" button.
+- Games list (search, per-app switch), Stats (day / week / month chart and per-game totals).
+- Profile: your own photo and wallpaper, shown inside the app. Photos stay on the phone.
+- Glass-style dark UI.
 
-## Current scope
-This is a functional UI/prototype foundation, not a finished Discord Rich Presence client. Android can list launchable apps and, with the user's explicit Usage Access permission, inspect recent foreground-app events. It does not silently monitor or transmit activity.
+## Not included yet
+Showing "Playing ..." on Discord. That needs the Discord Social SDK, your own Discord application ID, and a native bridge that has to be added and tested on a device. The SDK file must be downloaded by you from the Discord Developer Portal and is never committed to this repo (`app/libs/` is git-ignored).
 
-## Discord integration boundary
-Do not paste a personal Discord user token into this app. User-token automation/self-bots are not an approved integration. Bot tokens do not grant Rich Presence for a user's personal account. A legitimate Rich Presence implementation must use Discord's supported SDK/RPC integration and meet its platform and application requirements. The SDK path may require integration inside the game; it does not guarantee a separate Android companion app can publish arbitrary presence for any installed app.
+## Safety
+Never paste a Discord user token anywhere. Self-bots are against Discord's rules and this app does not use them.
 
-The `DiscordPresenceAdapter` is intentionally not implemented until the supported Discord integration method and app eligibility are confirmed.
-
-## Build APK online from a phone with GitHub Actions
-1. Create a GitHub repository and upload the contents of this project (including the hidden `.github` folder).
-2. Open the repository's **Actions** tab and select **Build Discold Presence APK**.
-3. Tap **Run workflow** (or wait for the first push build).
-4. Open the completed workflow run, find **Artifacts**, and download `Discold-Presence-debug`.
-5. Extract the downloaded artifact ZIP to get `app-debug.apk`, then install it on Android.
-
-This workflow compiles the starter only. Discord publishing is not implemented yet.
+## Download a test build
+Open the **Releases** page and download the latest `Discold-v...-debug.apk`, or build it from the **Actions** tab.
