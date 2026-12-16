@@ -262,7 +262,7 @@ class MainActivity : Activity() {
                 setImageResource(icon)
                 imageTintList = ColorStateList.valueOf(color)
             }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
-            item.addView(ui.text(label, 11f, color, on).apply { setPadding(0, ui.dp(2), 0, 0) })
+            item.addView(ui.text(label, 11f, color, on).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, 0) })
             navBar.addView(item, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
         }
     }
@@ -481,18 +481,6 @@ class MainActivity : Activity() {
         names.addView(ui.text(store.displayName, 19f, C.TEXT, true).apply { setSingleLine(true) })
         names.addView(ui.text("Your games, your presence", 13f, C.MUTED))
         header.addView(names, LinearLayout.LayoutParams(0, -2, 1f))
-        val gear = FrameLayout(this).apply {
-            background = ui.glass(22)
-            contentDescription = "Settings"
-            setOnClickListener { show("settings") }
-            addView(
-                ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.ic_nav_settings)
-                    imageTintList = ColorStateList.valueOf(C.TEXT)
-                }, FrameLayout.LayoutParams(ui.dp(22), ui.dp(22), Gravity.CENTER)
-            )
-        }
-        header.addView(gear, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
         col.addView(header)
         col.addView(space(16))
 

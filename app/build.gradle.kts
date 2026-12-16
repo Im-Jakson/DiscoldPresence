@@ -12,8 +12,8 @@ android {
         applicationId = "com.discold.presence"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.3.1"
     }
 
     // One fixed signing key for every build, so a new APK installs over the old one
