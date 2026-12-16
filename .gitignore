@@ -31,3 +31,5 @@ local.properties
 .gradle/
 build/
 app/libs/
+app/sdk/
+*.aar

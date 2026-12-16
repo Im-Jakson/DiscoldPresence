@@ -31,8 +31,35 @@ jobs:
         id: meta
         run: echo "version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
-      - name: Build debug APK
+      # Optional: Discord Social SDK. The download link lives in the DISCORD_SDK_URL secret,
+      # so the SDK itself is never stored in this public repo.
+      - name: Fetch Discord SDK (optional)
+        id: sdk
+        continue-on-error: true
+        env:
+          SDK_URL: ${{ secrets.DISCORD_SDK_URL }}
+        run: |
+          if [ -z "$SDK_URL" ]; then echo "No DISCORD_SDK_URL secret: building without the SDK"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          pip install --quiet gdown
+          rm -rf sdk.aar app/sdk
+          gdown --fuzzy "$SDK_URL" -O sdk.aar || curl -fL "$SDK_URL" -o sdk.aar
+          unzip -q sdk.aar -d app/sdk
+          echo "--- SDK layout ---"; find app/sdk -maxdepth 4 -not -name '*.class' | head -40
+          test -f app/sdk/prefab/modules/discord_partner_sdk/include/discordpp.h
+          ls app/sdk/jni/arm64-v8a
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug APK (with SDK)
+        id: withsdk
+        if: steps.sdk.outputs.ok == 'true'
+        continue-on-error: true
         run: gradle --no-daemon assembleDebug
+
+      - name: Build debug APK (fallback, no SDK)
+        if: steps.sdk.outputs.ok != 'true' || steps.withsdk.outcome != 'success'
+        run: |
+          rm -rf app/sdk
+          gradle --no-daemon assembleDebug
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk "Discold-v${{ steps.meta.outputs.version }}-debug.apk"
@@ -55,5 +82,5 @@ jobs:
           body: |
             Test build of Discold. Tracks which of your chosen games is open, shows session stats,
             and lets you set your own profile photo and wallpaper.
-            Discord presence is not included in this build yet.
+            Discord presence needs the Discord app installed and signed in on the same phone.
             Install: download the APK, allow "install unknown apps", open Discold, grant Usage Access.

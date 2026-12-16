@@ -95,6 +95,7 @@ object Engine {
         store.openJson = dump(open)
         store.processedUntil = now
         store.lastSync = now
+        Presence.push(ctx, store)
     }
 
     /** Called when the user pauses tracking: end any open session now and forget the replay state. */
@@ -109,6 +110,7 @@ object Engine {
         store.openJson = "{}"
         store.resumedJson = "{}"
         store.clearCurrent()
+        Presence.push(ctx, store)
     }
 
     /** Called when tracking is switched back on: do not record the time while it was paused. */

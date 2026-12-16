@@ -46,8 +46,12 @@ class Store(context: Context) {
         get() = sp.getBoolean("presenceTimer", true)
         set(v) { sp.edit().putBoolean("presenceTimer", v).apply() }
 
+    var presenceOn: Boolean
+        get() = sp.getBoolean("presenceOn", true)
+        set(v) { sp.edit().putBoolean("presenceOn", v).apply() }
+
     var appId: String
-        get() = sp.getString("appId", "") ?: ""
+        get() = (sp.getString("appId", "") ?: "").ifBlank { DEFAULT_APP_ID }
         set(v) { sp.edit().putString("appId", v).apply() }
 
     // Current live session (written by TrackerService, read by the UI)
@@ -119,4 +123,9 @@ class Store(context: Context) {
     }
 
     fun clearHistory() { sp.edit().putString("sessions", "[]").apply() }
+
+    companion object {
+        /** Public Discord application ID (not a secret). */
+        const val DEFAULT_APP_ID = "1574873047037386822"
+    }
 }

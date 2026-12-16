@@ -74,6 +74,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = Ui(this)
         store = Store(this)
+        Presence.attach(this)
         window.statusBarColor = 0
         window.navigationBarColor = 0
 
@@ -1066,15 +1067,29 @@ class MainActivity : Activity() {
 
         val discord = try { packageManager.getPackageInfo("com.discord", 0); true } catch (_: Exception) { false }
         col.addView(group(listOf(
-            rowView(iconTile(R.drawable.ic_row_chat), "Discord app", "Installed on this phone",
+            rowView(iconTile(R.drawable.ic_row_chat), "Show on Discord", "Send my current game to Discord",
+                switchView(store.presenceOn, "Show on Discord") { store.presenceOn = it }, null),
+            rowView(iconTile(R.drawable.ic_row_chat), "Discord app", "Installed and signed in on this phone",
                 if (discord) ui.pill("Found", C.GREEN, 0x2A6EE7A0) else ui.pill("Not found", C.AMBER, 0x2AF6B26B), null),
-            rowView(iconTile(R.drawable.ic_row_lock), "Discord SDK", if (Presence.available) "Included in this build" else "Not included in this build yet",
+            rowView(iconTile(R.drawable.ic_row_lock), "Discord SDK", if (Presence.available) "Included in this build" else "Not included in this build",
                 if (Presence.available) ui.pill("Ready", C.GREEN, 0x2A6EE7A0) else ui.pill("Missing", C.AMBER, 0x2AF6B26B), null),
-            rowView(iconTile(R.drawable.ic_row_chat), "Show game name", "Used once presence is on",
+            rowView(iconTile(R.drawable.ic_row_chat), "Show game name", "Otherwise it says just \"a game\"",
                 switchView(store.presenceName, "Show game name") { store.presenceName = it }, null),
-            rowView(iconTile(R.drawable.ic_row_chat), "Show timer", "Used once presence is on",
+            rowView(iconTile(R.drawable.ic_row_chat), "Show timer", "Counts up while you play",
                 switchView(store.presenceTimer, "Show timer") { store.presenceTimer = it }, null)
         )))
+        col.addView(space(12))
+
+        val tc = ui.card(22, 16)
+        tc.addView(ui.text("Test", 15f, C.TEXT, true))
+        val result = ui.text("Last result: " + Presence.status(), 12f, C.MUTED).apply { setPadding(0, ui.dp(4), 0, ui.dp(10)) }
+        tc.addView(result)
+        tc.addView(ui.primary("Send test status") {
+            store.appId = id.text.toString().trim()
+            toast(Presence.test(this, store))
+            result.postDelayed({ result.text = "Last result: " + Presence.status() }, 1500)
+        })
+        col.addView(tc)
         return scroll(col)
     }
 
