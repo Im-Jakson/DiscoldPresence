@@ -12,8 +12,19 @@ android {
         applicationId = "com.discold.presence"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.3.0"
+    }
+
+    // One fixed signing key for every build, so a new APK installs over the old one
+    // instead of failing with "package conflicts with an existing package".
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("discold-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     compileOptions {

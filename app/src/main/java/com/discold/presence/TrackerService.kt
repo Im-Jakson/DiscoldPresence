@@ -43,6 +43,9 @@ class TrackerService : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Game tracking", NotificationManager.IMPORTANCE_LOW)
             )
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_QUIET, "Game tracking (quiet)", NotificationManager.IMPORTANCE_MIN)
+            )
         }
         val n = buildNotification("Watching for your games")
         if (Build.VERSION.SDK_INT >= 34) {
@@ -67,7 +70,7 @@ class TrackerService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, if (store.showNotif) CHANNEL else CHANNEL_QUIET)
                 else Notification.Builder(this)
         return b.setContentTitle("Discold")
             .setContentText(text)
@@ -84,6 +87,7 @@ class TrackerService : Service() {
 
     companion object {
         const val CHANNEL = "tracking"
+        const val CHANNEL_QUIET = "tracking_quiet"
         const val NOTIF_ID = 17
         const val POLL_MS = 5000L
     }

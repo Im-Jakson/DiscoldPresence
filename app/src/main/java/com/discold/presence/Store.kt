@@ -30,6 +30,22 @@ class Store(context: Context) {
         get() = sp.getInt("wpDim", 60)
         set(v) { sp.edit().putInt("wpDim", v).apply() }
 
+    var minSessionMs: Long
+        get() = sp.getLong("minSessionMs", 10_000L)
+        set(v) { sp.edit().putLong("minSessionMs", v).apply() }
+    var graceMs: Long
+        get() = sp.getLong("graceMs", 30_000L)
+        set(v) { sp.edit().putLong("graceMs", v).apply() }
+    var showNotif: Boolean
+        get() = sp.getBoolean("showNotif", true)
+        set(v) { sp.edit().putBoolean("showNotif", v).apply() }
+    var presenceName: Boolean
+        get() = sp.getBoolean("presenceName", true)
+        set(v) { sp.edit().putBoolean("presenceName", v).apply() }
+    var presenceTimer: Boolean
+        get() = sp.getBoolean("presenceTimer", true)
+        set(v) { sp.edit().putBoolean("presenceTimer", v).apply() }
+
     var appId: String
         get() = sp.getString("appId", "") ?: ""
         set(v) { sp.edit().putString("appId", v).apply() }

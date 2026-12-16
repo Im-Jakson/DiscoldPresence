@@ -12,8 +12,6 @@ import org.json.JSONObject
  * killed by the phone, and other apps or overlays on top of a game do not end the session.
  */
 object Engine {
-    private const val GRACE_MS = 30_000L
-    private const val MIN_MS = 10_000L
     private const val FIRST_LOOKBACK_MS = 48L * 3600_000L
 
     private const val T_RESUMED = 1          // ACTIVITY_RESUMED / MOVE_TO_FOREGROUND
@@ -47,6 +45,8 @@ object Engine {
         val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
         val tracked = store.tracked
+        val graceMs = store.graceMs
+        val minMs = store.minSessionMs
         val resumed = parse(store.resumedJson)
         val open = parse(store.openJson)
         val from = if (store.processedUntil == 0L) now - FIRST_LOOKBACK_MS else store.processedUntil - 2000L
@@ -54,7 +54,7 @@ object Engine {
 
         fun close(pkg: String, end: Long) {
             val start = open.remove(pkg) ?: return
-            if (end - start >= MIN_MS) store.addSession(Session(pkg, label(ctx, pkg), start, end))
+            if (end - start >= minMs) store.addSession(Session(pkg, label(ctx, pkg), start, end))
         }
 
         val events = usm.queryEvents(from, now)
@@ -68,7 +68,7 @@ object Engine {
                 val key = pkg + "/" + (e.className ?: "")
                 if (!resumed.containsKey(key)) resumed[key] = ts
                 if (pkg in tracked && !open.containsKey(pkg)) {
-                    open[pkg] = store.popRecent(pkg, ts, GRACE_MS) ?: ts
+                    open[pkg] = store.popRecent(pkg, ts, graceMs) ?: ts
                 }
             } else if (type == stopType) {
                 val pkg = e.packageName ?: continue
@@ -104,7 +104,7 @@ object Engine {
         val open = parse(store.openJson)
         val now = System.currentTimeMillis()
         for ((pkg, start) in open) {
-            if (now - start >= MIN_MS) store.addSession(Session(pkg, label(ctx, pkg), start, now))
+            if (now - start >= store.minSessionMs) store.addSession(Session(pkg, label(ctx, pkg), start, now))
         }
         store.openJson = "{}"
         store.resumedJson = "{}"
