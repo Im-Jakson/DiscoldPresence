@@ -850,9 +850,7 @@ class MainActivity : Activity() {
         col.addView(space(10))
         col.addView(group(listOf(
             rowView(iconTile(R.drawable.ic_row_info), "About Discold", "Version ${versionName()} · open source", null) {
-                AlertDialog.Builder(this).setTitle("Discold ${versionName()}")
-                    .setMessage("Your games, your presence.\n\nSource: github.com/Im-Jakson/DiscoldPresence")
-                    .setPositiveButton("OK", null).show()
+                showAbout()
             }
         )))
         return scroll(col)
@@ -1091,6 +1089,52 @@ class MainActivity : Activity() {
         })
         col.addView(tc)
         return scroll(col)
+    }
+
+    private fun openUrl(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { toast("Cannot open the link") }
+    }
+
+    private fun showAbout() {
+        val d = android.app.Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(ui.dp(22), ui.dp(26), ui.dp(22), ui.dp(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xF2171A2B.toInt()); cornerRadius = ui.dp(28).toFloat(); setStroke(ui.dp(1), 0x33FFFFFF)
+            }
+        }
+        box.addView(ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) }, LinearLayout.LayoutParams(ui.dp(76), ui.dp(76)))
+        box.addView(ui.text("Discold", 22f, C.TEXT, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(12), 0, 0) })
+        box.addView(ui.text("Version ${versionName()} · open source", 13f, C.MUTED).apply { gravity = Gravity.CENTER })
+        box.addView(ui.text("Your Games, Your Presence.", 14f, C.TEXT).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(16)) })
+
+        fun linkRow(title: String, sub: String, url: String): View {
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0x1AFFFFFF); cornerRadius = ui.dp(18).toFloat(); setStroke(ui.dp(1), 0x22FFFFFF)
+                }
+                isClickable = true
+                setOnClickListener { openUrl(url) }
+            }
+            r.addView(ui.text(title, 15f, C.TEXT, true))
+            r.addView(ui.text(sub, 13f, C.ACCENT).apply { paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG; setPadding(0, ui.dp(2), 0, 0) })
+            return r
+        }
+        box.addView(linkRow("Traktir me", "https://saweria.co/Anonimusy", "https://saweria.co/Anonimusy"), ui.lp())
+        box.addView(space(10))
+        box.addView(linkRow("Source code", "github.com/Im-Jakson/DiscoldPresence", "https://github.com/Im-Jakson/DiscoldPresence"), ui.lp())
+        box.addView(ui.primary("OK") { d.dismiss() }, ui.lp(top = 16))
+        d.setContentView(box)
+        d.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        d.show()
     }
 
     companion object {
