@@ -42,7 +42,14 @@ jobs:
           if [ -z "$SDK_URL" ]; then echo "No DISCORD_SDK_URL secret: building without the SDK"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           pip install --quiet gdown
           rm -rf sdk.aar app/sdk
-          gdown --fuzzy "$SDK_URL" -O sdk.aar || curl -fL "$SDK_URL" -o sdk.aar
+          gdown --fuzzy "$SDK_URL" -O sdk.aar || echo "::warning::gdown failed"
+          SZ=$(stat -c %s sdk.aar 2>/dev/null || echo 0)
+          KIND=$(file -b sdk.aar 2>/dev/null | cut -c1-80)
+          echo "::notice title=SDK download::size=$SZ bytes, type=$KIND"
+          if ! unzip -tq sdk.aar >/dev/null 2>&1; then
+            echo "::error title=SDK download is not a zip/aar::size=$SZ type=$KIND. Check the Drive share is 'Anyone with the link' and the file is the release .aar"
+            exit 1
+          fi
           unzip -q sdk.aar -d app/sdk
           echo "--- SDK layout ---"; find app/sdk -maxdepth 4 -not -name '*.class' | head -40
           test -f app/sdk/prefab/modules/discord_partner_sdk/include/discordpp.h
