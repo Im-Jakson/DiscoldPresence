@@ -18,8 +18,8 @@ android {
         applicationId = "com.discold.presence"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.4.2"
+        versionCode = 10
+        versionName = "0.4.3"
         if (hasSdk) {
             ndk { abiFilters += listOf("arm64-v8a") }
             externalNativeBuild {

@@ -42,7 +42,7 @@ jobs:
           if [ -z "$SDK_URL" ]; then echo "No DISCORD_SDK_URL secret: building without the SDK"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           pip install --quiet gdown
           rm -rf sdk.aar app/sdk
-          gdown --fuzzy "$SDK_URL" -O sdk.aar 2> gdown.err || true
+          gdown "$SDK_URL" -O sdk.aar 2> gdown.err || true
           ERR=$(tr '\n' ' ' < gdown.err | tail -c 400)
           [ -n "$ERR" ] && echo "::warning title=gdown says::$ERR"
           SZ=$(stat -c %s sdk.aar 2>/dev/null || echo 0)
