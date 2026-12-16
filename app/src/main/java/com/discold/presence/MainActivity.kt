@@ -80,9 +80,13 @@ class MainActivity : Activity() {
         column.addView(host, LinearLayout.LayoutParams(-1, 0, 1f))
         navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = ui.glass(0, 0x66101218, C.STROKE)
+            background = ui.glass(32, 0xB3101218.toInt(), C.STROKE)
+            setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
+            elevation = ui.dp(8).toFloat()
         }
-        column.addView(navBar, LinearLayout.LayoutParams(-1, ui.dp(64)))
+        column.addView(navBar, LinearLayout.LayoutParams(-1, ui.dp(68)).apply {
+            setMargins(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(12))
+        })
         root.addView(column, FrameLayout.LayoutParams(-1, -1))
         root.setOnApplyWindowInsetsListener { _, insets ->
             @Suppress("DEPRECATION")
@@ -99,8 +103,15 @@ class MainActivity : Activity() {
         show("home")
     }
 
+    private fun syncNow() {
+        if (store.trackingOn && hasUsageAccess()) {
+            try { Engine.sync(this) } catch (_: Exception) { }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        syncNow()
         ensureService()
         show(tab)
         handler.post(ticker)
@@ -202,20 +213,31 @@ class MainActivity : Activity() {
 
     // ---------- navigation ----------
 
-    private val navItems = listOf("home" to "Home", "games" to "Games", "stats" to "Stats", "setup" to "Setup")
+    private val navItems = listOf(
+        Triple("home", "Home", R.drawable.ic_nav_home),
+        Triple("games", "Games", R.drawable.ic_nav_games),
+        Triple("stats", "Stats", R.drawable.ic_nav_stats),
+        Triple("setup", "Setup", R.drawable.ic_nav_setup)
+    )
 
     private fun buildNav() {
         navBar.removeAllViews()
-        for ((key, label) in navItems) {
-            val t = TextView(this).apply {
-                text = label
-                textSize = 13f
+        for ((key, label, icon) in navItems) {
+            val on = tab == key || (key == "home" && (tab == "profile" || tab == "wallpaper"))
+            val color = if (on) C.ACCENT else C.MUTED
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (tab == key) C.ACCENT else C.MUTED)
+                if (on) background = ui.solid(0x338B97FF, 26)
+                contentDescription = label
                 setOnClickListener { show(key) }
             }
-            navBar.addView(t, LinearLayout.LayoutParams(0, -1, 1f))
+            item.addView(ImageView(this).apply {
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(color)
+            }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
+            item.addView(ui.text(label, 11f, color, on).apply { setPadding(0, ui.dp(2), 0, 0) })
+            navBar.addView(item, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
         }
     }
 
@@ -236,7 +258,11 @@ class MainActivity : Activity() {
         buildNav()
     }
 
+    private var tickCount = 0
+
     private fun onTick() {
+        tickCount++
+        if (tickCount % 5 == 0) syncNow()
         if (tab != "home") return
         if (store.curPkg != shownPkg) { show("home"); return }
         if (store.curPkg != null) timerView?.text = clock(System.currentTimeMillis() - store.curStart)
@@ -364,6 +390,7 @@ class MainActivity : Activity() {
         now_.addView(space(8))
         now_.addView(ui.ghost(if (store.trackingOn) "Pause tracking" else "Resume tracking") {
             store.trackingOn = !store.trackingOn
+            if (store.trackingOn) Engine.resume(this) else Engine.pause(this)
             ensureService()
             show("home")
         })
@@ -410,7 +437,7 @@ class MainActivity : Activity() {
     private val suggested = setOf(
         "com.mojang.minecraftpe", "com.mobile.legends", "com.mihoyo.genshinimpact", "com.roblox.client",
         "com.dts.freefireth", "com.supercell.clashroyale", "com.supercell.clashofclans", "com.tencent.ig",
-        "com.activision.callofduty.shooter", "com.miHoYo.hkrpg", "com.kiloo.subwaysurf"
+        "org.levimc.launcher", "com.activision.callofduty.shooter", "com.miHoYo.hkrpg", "com.kiloo.subwaysurf"
     )
 
     private fun loadApps(): List<App> {
@@ -628,6 +655,15 @@ class MainActivity : Activity() {
         col.addView(space(14))
 
         val usage = hasUsageAccess()
+        val ago = (System.currentTimeMillis() - store.lastSync) / 1000
+        val alive = store.trackingOn && usage && store.lastSync > 0 && ago < 30
+        col.addView(
+            statusCard("Tracker", if (!store.trackingOn) "Paused from the Home screen"
+                else if (store.lastSync == 0L) "Has not run yet"
+                else "Last check $ago s ago. If it stops, Discold catches up when you open it.",
+                if (alive) "Running" else if (store.trackingOn) "Idle" else "Paused",
+                if (alive) C.GREEN else C.AMBER), ui.lp(bottom = 10)
+        )
         col.addView(
             statusCard("Usage Access", "Lets Discold see which game is open", if (usage) "Granted" else "Off",
                 if (usage) C.GREEN else C.AMBER, if (usage) null else "Open settings"

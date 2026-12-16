@@ -48,6 +48,35 @@ class Store(context: Context) {
         get() = sp.getLong("curLastSeen", 0L)
         set(v) { sp.edit().putLong("curLastSeen", v).apply() }
 
+    // Tracker engine state (survives the service being killed)
+    var processedUntil: Long
+        get() = sp.getLong("processedUntil", 0L)
+        set(v) { sp.edit().putLong("processedUntil", v).apply() }
+    var resumedJson: String
+        get() = sp.getString("resumed", "{}") ?: "{}"
+        set(v) { sp.edit().putString("resumed", v).apply() }
+    var openJson: String
+        get() = sp.getString("open", "{}") ?: "{}"
+        set(v) { sp.edit().putString("open", v).apply() }
+    var lastSync: Long
+        get() = sp.getLong("lastSync", 0L)
+        set(v) { sp.edit().putLong("lastSync", v).apply() }
+
+    /** If the newest saved session of [pkg] ended within [graceMs] before [ts], remove it and return its start. */
+    @Synchronized
+    fun popRecent(pkg: String, ts: Long, graceMs: Long): Long? {
+        val arr = JSONArray(sp.getString("sessions", "[]"))
+        val n = arr.length()
+        if (n == 0) return null
+        val last = arr.getJSONObject(n - 1)
+        if (last.getString("p") != pkg || ts - last.getLong("e") > graceMs) return null
+        val start = last.getLong("s")
+        val kept = JSONArray()
+        for (i in 0 until n - 1) kept.put(arr.get(i))
+        sp.edit().putString("sessions", kept.toString()).apply()
+        return start
+    }
+
     fun clearCurrent() {
         sp.edit().remove("curPkg").remove("curName").putLong("curStart", 0L).putLong("curLastSeen", 0L).apply()
     }
