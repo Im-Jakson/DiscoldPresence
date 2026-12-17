@@ -1059,15 +1059,6 @@ class MainActivity : Activity() {
         col.addView(prev)
         col.addView(space(12))
 
-        val idc = ui.card(22, 16)
-        idc.addView(ui.text("Your Discord application ID", 15f, C.TEXT, true))
-        idc.addView(ui.text("From the Discord Developer Portal. Saved on this phone only.", 12f, C.MUTED).apply { setPadding(0, ui.dp(2), 0, ui.dp(10)) })
-        val id = input("Application ID", store.appId)
-        idc.addView(id, ui.lp(h = ui.dp(46)))
-        idc.addView(ui.primary("Save") { store.appId = id.text.toString().trim(); toast("Saved") }, ui.lp(top = 10))
-        col.addView(idc)
-        col.addView(space(12))
-
         val discord = try { packageManager.getPackageInfo("com.discord", 0); true } catch (_: Exception) { false }
         col.addView(group(listOf(
             rowView(iconTile(R.drawable.ic_row_chat), "Show on Discord", "Send my current game to Discord",
@@ -1089,7 +1080,6 @@ class MainActivity : Activity() {
         tc.addView(result)
         tc.addView(ui.text("Game icon: " + Presence.iconStatus(store), 12f, C.MUTED).apply { setPadding(0, 0, 0, ui.dp(10)) })
         tc.addView(ui.primary("Send test status") {
-            store.appId = id.text.toString().trim()
             toast(Presence.test(this, store))
             result.postDelayed({ result.text = "Last result: " + Presence.status() }, 1500)
         })

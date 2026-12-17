@@ -50,9 +50,8 @@ class Store(context: Context) {
         get() = sp.getBoolean("presenceOn", true)
         set(v) { sp.edit().putBoolean("presenceOn", v).apply() }
 
-    var appId: String
-        get() = (sp.getString("appId", "") ?: "").ifBlank { DEFAULT_APP_ID }
-        set(v) { sp.edit().putString("appId", v).apply() }
+    /** The Discord application is built in: users never have to enter an ID. */
+    val appId: String get() = DEFAULT_APP_ID
 
     // Current live session (written by TrackerService, read by the UI)
     var curPkg: String?
