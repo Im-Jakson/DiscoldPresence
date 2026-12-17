@@ -18,8 +18,8 @@ android {
         applicationId = "com.discold.presence"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.4.6"
+        versionCode = 14
+        versionName = "0.5.0"
         if (hasSdk) {
             ndk { abiFilters += listOf("arm64-v8a") }
             externalNativeBuild {
@@ -42,6 +42,15 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        release {
+            // Release build, signed with the same fixed key so it installs over earlier test builds.
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+            isDebuggable = false
         }
     }
 

@@ -854,7 +854,7 @@ class MainActivity : Activity() {
         )))
         col.addView(space(10))
         col.addView(group(listOf(
-            rowView(iconTile(R.drawable.ic_row_info), "About Discold", "Version ${versionName()} · open source", null) {
+            rowView(iconTile(R.drawable.ic_row_info), "About Discold", "Version ${versionName()}", null) {
                 showAbout()
             }
         )))
@@ -1032,7 +1032,7 @@ class MainActivity : Activity() {
         }, ui.lp(top = 12))
         col.addView(bat)
         col.addView(ui.text(
-            "Tip for realme: lock Discold in the recent apps list and allow background usage. If tracking is ever interrupted, Discold catches up when you open it.",
+            "Tip for your mobile: lock Discold in the recent apps list and allow background usage. If tracking is ever interrupted, Discold catches up when you open it.",
             13f, C.MUTED
         ).apply { setPadding(ui.dp(6), ui.dp(14), ui.dp(6), 0); setLineSpacing(0f, 1.2f) })
         return scroll(col)
@@ -1104,7 +1104,7 @@ class MainActivity : Activity() {
         }
         box.addView(ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) }, LinearLayout.LayoutParams(ui.dp(76), ui.dp(76)))
         box.addView(ui.text("Discold", 22f, C.TEXT, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(12), 0, 0) })
-        box.addView(ui.text("Version ${versionName()} · open source", 13f, C.MUTED).apply { gravity = Gravity.CENTER })
+        box.addView(ui.text("Version ${versionName()}", 13f, C.MUTED).apply { gravity = Gravity.CENTER })
         box.addView(ui.text("Your Games, Your Presence.", 14f, C.TEXT).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(16)) })
 
         fun linkRow(title: String, sub: String, url: String): View {

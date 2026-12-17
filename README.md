@@ -1,20 +1,24 @@
 # Discold
 **Your Games, Your Presence.**
 
-Android app (Kotlin, no extra libraries) that tracks which of your chosen games you are playing.
+Android app (Kotlin) that tracks which of your chosen games you are playing and shows it on your Discord profile, like on PC.
 
-## What works now (v0.2.0)
-- Foreground tracker: with Usage Access it detects when a game you switched on is open and records the session.
-- Home with a live timer, session history and a "Copy status text" button.
-- Games list (search, per-app switch), Stats (day / week / month chart and per-game totals).
-- Profile: your own photo and wallpaper, shown inside the app. Photos stay on the phone.
-- Glass-style dark UI.
+## Features
+- **Discord presence:** "Playing <game>" with the game's icon, today's playtime for that game and a running timer. Sent through the Discord app on the same phone, with no login and no token.
+- **Game tracker:** with Usage Access it detects when a game you switched on is open and records the session, also in the background. Short gaps are merged, and it catches up if the phone stopped the tracker for a while.
+- **Home:** live timer, today / this week / games count, recent sessions, "Copy status text", pause and resume.
+- **Games:** search, filters (All / On / Suggested) and a switch per app.
+- **Stats:** day, week and month charts with per-game totals.
+- **Appearance:** your own profile photo and wallpaper (presets or your photo, with a darkness slider).
+- **Settings:** minimum session, gap before a session ends, tracking notification, permissions check, CSV export, clear history.
+- Everything stays on the phone.
 
-## Not included yet
-Showing "Playing ..." on Discord. That needs the Discord Social SDK, your own Discord application ID, and a native bridge that has to be added and tested on a device. The SDK file must be downloaded by you from the Discord Developer Portal and is never committed to this repo (`app/libs/` is git-ignored).
+## How the Discord part works
+Discold uses the Discord Social SDK (Rich Presence through the installed Discord app). The Discord application ID is built in. The game title and icon come from the open app; the icon is looked up on Google Play, and games that are not on Google Play use the cover image of the Discord application.
+
+## Build
+GitHub Actions builds a signed release APK on every push to `main` and publishes it on the **Releases** page.
+The Discord Social SDK is not part of the source. The workflow downloads it from the link in the `DISCORD_SDK_URL` secret. Without that secret the app still builds, just without Discord presence.
 
 ## Safety
 Never paste a Discord user token anywhere. Self-bots are against Discord's rules and this app does not use them.
-
-## Download a test build
-Open the **Releases** page and download the latest `Discold-v...-debug.apk`, or build it from the **Actions** tab.
