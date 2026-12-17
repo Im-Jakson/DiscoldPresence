@@ -173,8 +173,13 @@ class MainActivity : Activity() {
         Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun batteryOk(): Boolean =
-        (getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+    /** OK when the system does not restrict background work. realme/ColorOS uses its own "Allow background usage" switch, so we check both. */
+    private fun batteryOk(): Boolean {
+        val ignoring = (getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        val restricted = if (Build.VERSION.SDK_INT >= 28)
+            (getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted else false
+        return ignoring || !restricted
+    }
 
     private fun ensureService() {
         val i = Intent(this, TrackerService::class.java)
@@ -1020,7 +1025,7 @@ class MainActivity : Activity() {
         bt.addView(ui.text("Battery", 15f, C.TEXT, true))
         bt.addView(ui.text("Stop the phone from closing Discold", 12f, C.MUTED).apply { setPadding(0, ui.dp(2), 0, 0) })
         brow.addView(bt, LinearLayout.LayoutParams(0, -2, 1f))
-        brow.addView(if (batteryOk()) ui.pill("Unrestricted", C.GREEN, 0x2A6EE7A0) else ui.pill("Restricted", C.AMBER, 0x2AF6B26B))
+        brow.addView(if (batteryOk()) ui.pill("Allowed", C.GREEN, 0x2A6EE7A0) else ui.pill("Restricted", C.AMBER, 0x2AF6B26B))
         bat.addView(brow)
         if (!batteryOk()) bat.addView(ui.ghost("Open battery settings") {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))

@@ -45,20 +45,23 @@ JNIEXPORT jboolean JNICALL Java_com_discold_presence_Presence_nativeStart(JNIEnv
 }
 
 JNIEXPORT void JNICALL Java_com_discold_presence_Presence_nativeUpdate(
-    JNIEnv* env, jclass, jstring details, jstring state, jlong startMs, jboolean timer, jstring imageUrl) {
+    JNIEnv* env, jclass, jstring name, jstring details, jstring state, jlong startMs, jboolean timer, jstring imageUrl) {
     if (!g_client) { setLast("update skipped: client not started"); return; }
     try {
         discordpp::Activity a;
         a.SetType(discordpp::ActivityTypes::Playing);
-        a.SetStatusDisplayType(discordpp::StatusDisplayTypes::Details);
-        a.SetDetails(str(env, details));
+        a.SetStatusDisplayType(discordpp::StatusDisplayTypes::Name);
+        std::string nm = str(env, name);
+        if (!nm.empty()) a.SetName(nm);   // title line: the game itself, not the app name
+        std::string dt = str(env, details);
+        if (!dt.empty()) a.SetDetails(dt);
         std::string st = str(env, state);
         if (!st.empty()) a.SetState(st);
         std::string img = str(env, imageUrl);
         if (!img.empty()) {
             discordpp::ActivityAssets assets;
             assets.SetLargeImage(img);
-            assets.SetLargeText(str(env, details));
+            assets.SetLargeText(nm);
             a.SetAssets(assets);
         }
         if (timer && startMs > 0) {

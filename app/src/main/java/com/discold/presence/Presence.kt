@@ -14,7 +14,7 @@ object Presence {
     }
 
     @JvmStatic private external fun nativeStart(appId: Long): Boolean
-    @JvmStatic private external fun nativeUpdate(details: String, state: String, startMs: Long, timer: Boolean, imageUrl: String)
+    @JvmStatic private external fun nativeUpdate(name: String, details: String, state: String, startMs: Long, timer: Boolean, imageUrl: String)
     @JvmStatic private external fun nativeClear()
     @JvmStatic private external fun nativeTick()
     @JvmStatic private external fun nativeLastResult(): String
@@ -92,8 +92,8 @@ object Presence {
             val key = "$pkg|${store.curStart}|${store.presenceName}|${store.presenceTimer}|$state|${icon ?: ""}"
             val failed = status().startsWith("ERROR")
             if (key != lastKey || (failed && now - lastSentAt > 60_000L)) {
-                val details = if (store.presenceName) store.curName else "a game"
-                nativeUpdate(details, state, store.curStart, store.presenceTimer, if (store.presenceName) icon ?: "" else "")
+                val title = if (store.presenceName) store.curName else "a game"
+                nativeUpdate(title, state, "", store.curStart, store.presenceTimer, if (store.presenceName) icon ?: "" else "")
                 lastKey = key
                 lastSentAt = now
             }
@@ -166,7 +166,7 @@ object Presence {
         if (!available) return "SDK not in this build"
         return try {
             if (!ensureStarted(ctx, store)) return "Could not start (check the application ID)"
-            nativeUpdate("Discold test", "Presence test", System.currentTimeMillis(), true, "")
+            nativeUpdate("Discold test", "Presence test", "", System.currentTimeMillis(), true, "")
             lastKey = "test"
             lastSentAt = System.currentTimeMillis()
             nativeTick()
