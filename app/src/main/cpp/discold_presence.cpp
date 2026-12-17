@@ -45,7 +45,7 @@ JNIEXPORT jboolean JNICALL Java_com_discold_presence_Presence_nativeStart(JNIEnv
 }
 
 JNIEXPORT void JNICALL Java_com_discold_presence_Presence_nativeUpdate(
-    JNIEnv* env, jclass, jstring details, jstring state, jlong startMs, jboolean timer) {
+    JNIEnv* env, jclass, jstring details, jstring state, jlong startMs, jboolean timer, jstring imageUrl) {
     if (!g_client) { setLast("update skipped: client not started"); return; }
     try {
         discordpp::Activity a;
@@ -54,6 +54,13 @@ JNIEXPORT void JNICALL Java_com_discold_presence_Presence_nativeUpdate(
         a.SetDetails(str(env, details));
         std::string st = str(env, state);
         if (!st.empty()) a.SetState(st);
+        std::string img = str(env, imageUrl);
+        if (!img.empty()) {
+            discordpp::ActivityAssets assets;
+            assets.SetLargeImage(img);
+            assets.SetLargeText(str(env, details));
+            a.SetAssets(assets);
+        }
         if (timer && startMs > 0) {
             discordpp::ActivityTimestamps ts;
             ts.SetStart(static_cast<uint64_t>(startMs));

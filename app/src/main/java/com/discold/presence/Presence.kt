@@ -14,7 +14,7 @@ object Presence {
     }
 
     @JvmStatic private external fun nativeStart(appId: Long): Boolean
-    @JvmStatic private external fun nativeUpdate(details: String, state: String, startMs: Long, timer: Boolean)
+    @JvmStatic private external fun nativeUpdate(details: String, state: String, startMs: Long, timer: Boolean, imageUrl: String)
     @JvmStatic private external fun nativeClear()
     @JvmStatic private external fun nativeTick()
     @JvmStatic private external fun nativeLastResult(): String
@@ -85,17 +85,72 @@ object Presence {
             if (!ensureStarted(ctx, store)) return
             val pkg = store.curPkg
             if (pkg == null) { clearNow(ctx, store); nativeTick(); return }
-            val key = "$pkg|${store.curStart}|${store.presenceName}|${store.presenceTimer}"
             val now = System.currentTimeMillis()
+            val icon = store.iconUrl(pkg)
+            if (icon == null && store.iconRetryDue(pkg)) fetchIcon(ctx, store, pkg)
+            val state = todayText(store, pkg, now)
+            val key = "$pkg|${store.curStart}|${store.presenceName}|${store.presenceTimer}|$state|${icon ?: ""}"
             val failed = status().startsWith("ERROR")
             if (key != lastKey || (failed && now - lastSentAt > 60_000L)) {
                 val details = if (store.presenceName) store.curName else "a game"
-                nativeUpdate(details, "via Discold", store.curStart, store.presenceTimer)
+                nativeUpdate(details, state, store.curStart, store.presenceTimer, if (store.presenceName) icon ?: "" else "")
                 lastKey = key
                 lastSentAt = now
             }
             nativeTick()
         } catch (_: Throwable) { }
+    }
+
+    /** "1h 02m today" for the game that is open now (finished sessions plus the running one). */
+    private fun todayText(store: Store, pkg: String, now: Long): String {
+        val c = java.util.Calendar.getInstance()
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0); c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0)
+        val day = c.timeInMillis
+        var ms = 0L
+        for (x in store.sessions()) if (x.pkg == pkg && x.end > day) ms += x.end - maxOf(x.start, day)
+        if (store.curStart > 0) ms += now - maxOf(store.curStart, day)
+        val m = (ms / 60_000L).toInt()
+        val h = m / 60
+        return if (h > 0) "${h}h ${"%02d".format(m % 60)}m today" else "${maxOf(m, 0)}m today"
+    }
+
+    private val fetching = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Looks the game's real icon up on Google Play (public page) once, in the background, and caches it. */
+    private fun fetchIcon(ctx: Context, store: Store, pkg: String) {
+        if (!fetching.add(pkg)) return
+        Thread {
+            var found: String? = null
+            try {
+                val u = java.net.URL("https://play.google.com/store/apps/details?id=$pkg&hl=en")
+                val con = (u.openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000; readTimeout = 8000
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                    setRequestProperty("Accept-Language", "en")
+                }
+                if (con.responseCode == 200) {
+                    val html = con.inputStream.bufferedReader().use { it.readText() }
+                    val m = Regex("""property="og:image"\s+content="([^"]+)"""").find(html)
+                        ?: Regex("""content="([^"]+)"\s+property="og:image"""").find(html)
+                        ?: Regex("""itemprop="image"[^>]*?src="([^"]+)"""").find(html)
+                    val raw = m?.groupValues?.get(1)?.replace("&amp;", "&")
+                    if (raw != null && raw.startsWith("https://")) {
+                        found = raw.replace(Regex("=[swh]\\d+[^=]*$"), "") + "=s512-rw"
+                    }
+                }
+                con.disconnect()
+            } catch (_: Throwable) { }
+            store.setIconUrl(pkg, found)
+            fetching.remove(pkg)
+            lastKey = null // send again, now with the icon
+        }.start()
+    }
+
+    /** What the Discord screen shows for the icon of the current game. */
+    fun iconStatus(store: Store): String {
+        val pkg = store.curPkg ?: return "Shown while a game is open"
+        return if (store.iconUrl(pkg) != null) "Game icon found" else "No icon (not on Google Play)"
     }
 
     private fun clearNow(ctx: Context, store: Store) {
@@ -111,7 +166,7 @@ object Presence {
         if (!available) return "SDK not in this build"
         return try {
             if (!ensureStarted(ctx, store)) return "Could not start (check the application ID)"
-            nativeUpdate("Discold test", "via Discold", System.currentTimeMillis(), true)
+            nativeUpdate("Discold test", "Presence test", System.currentTimeMillis(), true, "")
             lastKey = "test"
             lastSentAt = System.currentTimeMillis()
             nativeTick()

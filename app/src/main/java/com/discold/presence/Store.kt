@@ -122,6 +122,22 @@ class Store(context: Context) {
         return out
     }
 
+    /** Cached game icon URL. Returns null when unknown or when a recent lookup failed. */
+    fun iconUrl(pkg: String): String? {
+        val v = sp.getString("icon_$pkg", null) ?: return null
+        if (v.startsWith("none:")) return null
+        return v
+    }
+    fun iconRetryDue(pkg: String): Boolean {
+        val v = sp.getString("icon_$pkg", null) ?: return true
+        if (!v.startsWith("none:")) return false
+        val at = v.removePrefix("none:").toLongOrNull() ?: 0L
+        return System.currentTimeMillis() - at > 6 * 3600_000L
+    }
+    fun setIconUrl(pkg: String, url: String?) {
+        sp.edit().putString("icon_$pkg", url ?: ("none:" + System.currentTimeMillis())).apply()
+    }
+
     fun clearHistory() { sp.edit().putString("sessions", "[]").apply() }
 
     companion object {

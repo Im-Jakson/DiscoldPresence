@@ -1082,6 +1082,7 @@ class MainActivity : Activity() {
         tc.addView(ui.text("Test", 15f, C.TEXT, true))
         val result = ui.text("Last result: " + Presence.status(), 12f, C.MUTED).apply { setPadding(0, ui.dp(4), 0, ui.dp(10)) }
         tc.addView(result)
+        tc.addView(ui.text("Game icon: " + Presence.iconStatus(store), 12f, C.MUTED).apply { setPadding(0, 0, 0, ui.dp(10)) })
         tc.addView(ui.primary("Send test status") {
             store.appId = id.text.toString().trim()
             toast(Presence.test(this, store))
